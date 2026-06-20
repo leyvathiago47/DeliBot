@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeliBot - Reservas Esmeraldas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes fadeInUp { 
+            from { opacity: 0; transform: translateY(15px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .animate-fade-in-up { animation: fadeInUp 0.4s ease-out forwards; }
+        
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(249, 115, 22, 0.4); border-color: rgba(249, 115, 22, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(234, 179, 8, 0.7); border-color: rgba(234, 179, 8, 0.8); }
+        }
+        .animate-pulse-glow { animation: pulseGlow 2s infinite; }
+
+        html { scroll-behavior: smooth; }
+        
+        /* Truncate lines for descriptions */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-black p-4 flex items-center justify-center text-gray-200">
+
+    <!-- Contenedor "Teléfono" en Modo Oscuro -->
+    <div class="w-full max-w-md h-[88vh] min-h-[600px] bg-gray-900 rounded-[2.5rem] shadow-[0_0_40px_rgba(249,115,22,0.15)] flex flex-col overflow-hidden border-[6px] border-gray-800 relative">
+        
+        <!-- Notch superior -->
+        <div class="absolute top-0 left-1/2 transform -translate-x-1/2 w-32 h-6 bg-gray-800 rounded-b-3xl z-20"></div>
+
+        <!-- Header Dark Mode -->
+        <div class="bg-gray-900 px-5 pt-8 pb-4 flex items-center shadow-md shadow-black/50 z-10 border-b border-gray-800">
+            <div class="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl flex items-center justify-center mr-4 shadow-[0_0_15px_rgba(249,115,22,0.4)] transform -rotate-3 transition-transform hover:rotate-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-white rotate-3">
+                    <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"></path>
+                    <line x1="6" y1="17" x2="18" y2="17"></line>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-bold text-xl text-white tracking-tight">DeliBot</h1>
+                <div class="flex items-center mt-0.5">
+                    <span class="w-2 h-2 bg-green-500 rounded-full mr-1.5 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.8)]"></span>
+                    <p class="text-xs text-gray-400 font-medium">Asistente en línea</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área de Chat -->
+        <div id="chat-container" class="flex-1 p-5 overflow-y-auto bg-[#0f172a] flex flex-col space-y-5 pb-8 relative">
+            <!-- Indicador de "Escribiendo" -->
+            <div id="typing-indicator" class="flex justify-start animate-fade-in-up hidden">
+                <div class="bg-gray-800 p-4 px-5 rounded-3xl rounded-bl-sm shadow-sm border border-gray-700 flex items-center gap-2">
+                    <span class="w-2 h-2 bg-orange-500 rounded-full animate-bounce shadow-[0_0_5px_rgba(249,115,22,0.8)]"></span>
+                    <span class="w-2 h-2 bg-orange-500 rounded-full animate-bounce shadow-[0_0_5px_rgba(249,115,22,0.8)]" style="animation-delay: 0.2s"></span>
+                    <span class="w-2 h-2 bg-orange-500 rounded-full animate-bounce shadow-[0_0_5px_rgba(249,115,22,0.8)]" style="animation-delay: 0.4s"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer de Entrada de Texto -->
+        <form id="chat-form" class="p-4 bg-gray-900 border-t border-gray-800 flex gap-3 items-center z-10 pb-6">
+            <div class="flex-1 bg-gray-800 rounded-full flex items-center px-4 py-1 border border-gray-700 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500 transition-all shadow-inner">
+                <input 
+                    type="text" 
+                    id="chat-input"
+                    placeholder="Escribe aquí tu mensaje..."
+                    class="w-full bg-transparent border-none focus:outline-none py-3 text-[14px] text-gray-200 placeholder-gray-500"
+                    autocomplete="off"
+                />
+            </div>
+            <button 
+                type="submit" 
+                id="send-btn"
+                disabled
+                class="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-full w-14 h-14 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_0_15px_rgba(249,115,22,0.3)] hover:shadow-[0_0_20px_rgba(249,115,22,0.5)] active:scale-95"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-1">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </form>
+    </div>
+
+    <!-- ===== JAVASCRIPT LOGIC ===== -->
+    <script>
+        // --- FUNCIÓN PARA GENERAR IMÁGENES GARANTIZADAS ---
+        // Genera imágenes SVG en línea usando emojis para evitar bloqueos de red o de seguridad
+        const getImg = (name, width=400, height=300) => {
+            let emoji = "🍽️";
+            const n = name.toLowerCase();
+            
+            // Lógica para asignar un emoji representativo automáticamente según el nombre
+            if (n.includes("pescado") || n.includes("ceviche") || n.includes("camarón") || n.includes("concha") || n.includes("pulpo") || n.includes("cangrej") || n.includes("mariscos") || n.includes("corviche") || n.includes("velero") || n.includes("pacífico") || n.includes("rincón") || n.includes("mar & sal") || n.includes("langostino")) emoji = "🦐";
+            else if (n.includes("taco") || n.includes("burrito") || n.includes("quesadilla") || n.includes("nacho") || n.includes("pastor") || n.includes("jefe") || n.includes("empanada")) emoji = "🌮";
+            else if (n.includes("pizza") || n.includes("lasaña") || n.includes("calzone") || n.includes("carbonero")) emoji = "🍕";
+            else if (n.includes("sushi") || n.includes("maki") || n.includes("roll") || n.includes("sashimi") || n.includes("zen")) emoji = "🍣";
+            else if (n.includes("hamburguesa") || n.includes("burger") || n.includes("smash")) emoji = "🍔";
+            else if (n.includes("pollo") || n.includes("alitas") || n.includes("leña") || n.includes("tenders")) emoji = "🍗";
+            else if (n.includes("carne") || n.includes("asado") || n.includes("picaña") || n.includes("bife") || n.includes("tomahawk") || n.includes("costillas") || n.includes("vaca") || n.includes("cabaña") || n.includes("lomo")) emoji = "🥩";
+            else if (n.includes("helado") || n.includes("brownie") || n.includes("postre") || n.includes("cheesecake") || n.includes("dulcería") || n.includes("mochi") || n.includes("pudín")) emoji = "🍦";
+            else if (n.includes("waffle") || n.includes("pancake") || n.includes("crepe") || n.includes("galleta") || n.includes("pan")) emoji = "🥐";
+            else if (n.includes("ensalada") || n.includes("sana") || n.includes("bowl") || n.includes("aguacate") || n.includes("matcha") || n.includes("vegetariano")) emoji = "🥗";
+            else if (n.includes("jugo") || n.includes("bebida") || n.includes("té") || n.includes("agua") || n.includes("limonada") || n.includes("smoothie") || n.includes("café") || n.includes("malteada") || n.includes("refresco")) emoji = "🍹";
+            else if (n.includes("arroz") || n.includes("chaulafan") || n.includes("yakimeshi") || n.includes("dragón dorado") || n.includes("moro")) emoji = "🍚";
+            else if (n.includes("sopa") || n.includes("ramen") || n.includes("fideo") || n.includes("tallarín") || n.includes("pasta") || n.includes("espagueti") || n.includes("macarrones") || n.includes("raviolis")) emoji = "🍝";
+            else if (n.includes("papas") || n.includes("salchipapa") || n.includes("tostones") || n.includes("aros")) emoji = "🍟";
+
+            // Creamos un gráfico SVG vectorial que no requiere internet para cargar
+            const svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#334155;stop-opacity:1" /><stop offset="100%" style="stop-color:#0f172a;stop-opacity:1" /></linearGradient></defs><rect width="100%" height="100%" fill="url(#grad)"/><text x="50%" y="45%" font-size="${height/2.5}" text-anchor="middle" dominant-baseline="middle">${emoji}</text><text x="50%" y="85%" font-family="sans-serif" font-size="${Math.max(12, height/10)}" font-weight="bold" fill="#cbd5e1" text-anchor="middle">${name.length > 22 ? name.substring(0,20)+'...' : name}</text></svg>`;
+            
+            return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+        };
+
+        // --- BASE DE DATOS DE RESTAURANTES EXPANDIDA ---
+        const restaurants = [
+            // --- MARISCOS ---
+            {
+                id: 1, name: "El Velero", category: "🦐 Mariscos",
+                image: getImg("Restaurante El Velero", 600, 400), schedule: "Lunes a Domingo: 10:00 AM - 10:00 PM",
+                menu: [ 
+                    { item: "Encocado de Pescado", desc: "Pescado fresco en cremosa salsa de coco.", price: "$8.00", image: getImg("Encocado de Pescado") }, 
+                    { item: "Cazuela de Mariscos", desc: "Sopa espesa de plátano verde con maní.", price: "$10.00", image: getImg("Cazuela de Mariscos") }, 
+                    { item: "Arroz Marinero", desc: "Abundante arroz con selección de mariscos.", price: "$12.00", image: getImg("Arroz Marinero") },
+                    { item: "Ceviche de Camarón", desc: "Camarones frescos con chifles.", price: "$9.00", image: getImg("Ceviche de Camarón") },
+                    { item: "Corviche Especial", desc: "Masa de verde rellena de pescado frito.", price: "$3.50", image: getImg("Corviche Especial") }
+                ]
+            },
+            {
+                id: 2, name: "Negros José", category: "🦐 Mariscos",
+                image: getImg("Restaurante Negros José", 600, 400), schedule: "Martes a Domingo: 09:00 AM - 06:00 PM",
+                menu: [ 
+                    { item: "Encocado Mixto", desc: "La receta original con 3 mariscos.", price: "$8.00", image: getImg("Encocado Mixto") }, 
+                    { item: "Encebollado de Pescado", desc: "Con albacora fresca, yuca y limón.", price: "$5.00", image: getImg("Encebollado de Pescado") }, 
+                    { item: "Bolón de Verde", desc: "Plátano verde majado con harto queso.", price: "$4.50", image: getImg("Bolón de Verde") },
+                    { item: "Bandera Esmeraldeña", desc: "Guatita, encebollado y ceviche en un plato.", price: "$8.50", image: getImg("Bandera Esmeraldeña") },
+                    { item: "Seco de Pollo", desc: "Acompañado de arroz y maduro.", price: "$4.00", image: getImg("Seco de Pollo") }
+                ]
+            },
+            {
+                id: 3, name: "Manglares del Pacífico", category: "🦐 Mariscos",
+                image: getImg("Manglares del Pacífico", 600, 400), schedule: "Miércoles a Domingo: 11:00 AM - 09:00 PM",
+                menu: [ 
+                    { item: "Pargo Frito Integral", desc: "Pescado frito con arroz y patacones.", price: "$15.00", image: getImg("Pargo Frito") }, 
+                    { item: "Cangrejada", desc: "3 cangrejos criollos con salsa de ajo.", price: "$18.00", image: getImg("Cangrejada") }, 
+                    { item: "Camarones Apanados", desc: "Crujientes camarones con salsa tártara.", price: "$10.00", image: getImg("Camarones Apanados") },
+                    { item: "Arroz con Concha", desc: "Tradicional arroz negro con conchas.", price: "$9.50", image: getImg("Arroz con Concha") },
+                    { item: "Picudo a la Plancha", desc: "Filete de picudo jugoso con ensalada.", price: "$12.00", image: getImg("Picudo a la Plancha") }
+                ]
+            },
+            {
+                id: 11, name: "Cevichería El Rincón", category: "🦐 Mariscos",
+                image: getImg("Cevichería El Rincón", 600, 400), schedule: "Todos los días: 08:00 AM - 04:00 PM",
+                menu: [ 
+                    { item: "Ceviche Mixto", desc: "Camarón y pescado con harto limón.", price: "$8.50", image: getImg("Ceviche Mixto") }, 
+                    { item: "Ceviche de Concha", desc: "El tradicional ceviche negro esmeraldeño.", price: "$9.00", image: getImg("Ceviche de Concha") }, 
+                    { item: "Sopa de Camarón", desc: "Consomé calientito con vegetales.", price: "$7.00", image: getImg("Sopa de Camarón") },
+                    { item: "Ceviche de Pulpo", desc: "Pulpo fresco marinado al estilo local.", price: "$10.00", image: getImg("Ceviche de Pulpo") },
+                    { item: "Tostones al Ajillo", desc: "Patacones con salsa de ajo y queso.", price: "$4.00", image: getImg("Tostones al Ajillo") }
+                ]
+            },
+            {
+                id: 16, name: "Mar & Sal", category: "🦐 Mariscos",
+                image: getImg("Mar y Sal Marisquería", 600, 400), schedule: "Martes a Domingo: 11:00 AM - 08:00 PM",
+                menu: [ 
+                    { item: "Conchas Asadas", desc: "Al carbón, servidas en su jugo.", price: "$12.00", image: getImg("Conchas Asadas") }, 
+                    { item: "Corviche Especial", desc: "Masa de verde rellena de pescado.", price: "$3.00", image: getImg("Corviche de Pescado") },
+                    { item: "Langostino Frito", desc: "Porción de langostinos extra crujientes.", price: "$14.00", image: getImg("Langostino Frito") },
+                    { item: "Pescado al Vapor", desc: "Plato muy saludable con vegetales.", price: "$10.00", image: getImg("Pescado al Vapor") },
+                    { item: "Empanada de Camarón", desc: "Masa de verde rellena de mariscos.", price: "$2.50", image: getImg("Empanada de Camarón") }
+                ]
+            },
+
+            // --- INTERNACIONAL ---
+            {
+                id: 4, name: "Sushi Roll Esmeraldas", category: "🌮 Internacional",
+                image: getImg("Sushi Roll Esmeraldas", 600, 400), schedule: "Martes a Sábado: 03:00 PM - 10:30 PM",
+                menu: [ 
+                    { item: "Maki Roll Tempura", desc: "Rollo de salmón cocido frito (10 uds).", price: "$12.00", image: getImg("Maki Roll Tempura") }, 
+                    { item: "Yakimeshi de Pollo", desc: "Arroz frito japonés con vegetales.", price: "$9.00", image: getImg("Yakimeshi de Pollo") }, 
+                    { item: "Gyozas de Pollo", desc: "Empanadillas japonesas al vapor (5 uds).", price: "$6.50", image: getImg("Gyozas de Pollo") },
+                    { item: "California Roll", desc: "Cangrejo, pepino y aguacate (8 uds).", price: "$8.50", image: getImg("California Roll") },
+                    { item: "Té Matcha", desc: "Bebida fría refrescante.", price: "$2.50", image: getImg("Té Matcha") }
+                ]
+            },
+            {
+                id: 5, name: "Tacos El Jefe", category: "🌮 Internacional",
+                image: getImg("Tacos El Jefe", 600, 400), schedule: "Miércoles a Lunes: 05:00 PM - 11:00 PM",
+                menu: [ 
+                    { item: "Burrito Supremo", desc: "Relleno de carne, fréjol, arroz, queso.", price: "$7.50", image: getImg("Burrito Supremo") }, 
+                    { item: "Quesadilla de Pollo", desc: "Tortilla de harina con full queso.", price: "$5.00", image: getImg("Quesadilla de Pollo") }, 
+                    { item: "Nachos con Queso", desc: "Totopos bañados en queso cheddar.", price: "$4.50", image: getImg("Nachos con Queso") },
+                    { item: "Tacos al Pastor", desc: "3 Tacos de cerdo con piña.", price: "$6.00", image: getImg("Tacos al Pastor") },
+                    { item: "Agua de Horchata", desc: "Bebida tradicional mexicana.", price: "$2.00", image: getImg("Agua de Horchata") }
+                ]
+            },
+            {
+                id: 10, name: "Chifa Dragón Dorado", category: "🌮 Internacional",
+                image: getImg("Chifa Dragón Dorado", 600, 400), schedule: "Lunes a Domingo: 11:00 AM - 10:00 PM",
+                menu: [ 
+                    { item: "Chaulafan Especial", desc: "Arroz frito con pollo, carne y huevo.", price: "$9.50", image: getImg("Chaulafan Especial") }, 
+                    { item: "Tallarín Saltado", desc: "Fideos de trigo con vegetales y pollo.", price: "$8.00", image: getImg("Tallarín Saltado") }, 
+                    { item: "Wantán Frito", desc: "Triángulos crujientes con salsa dulce.", price: "$4.00", image: getImg("Wantán Frito") },
+                    { item: "Pollo Agridulce", desc: "Trozos de pollo bañados en salsa roja.", price: "$8.50", image: getImg("Pollo Agridulce") },
+                    { item: "Sopa Fideo Chino", desc: "Sopa caliente de pollo y fideos.", price: "$6.00", image: getImg("Sopa Fideo Chino") }
+                ]
+            },
+            {
+                id: 12, name: "Pasta & Punto", category: "🌮 Internacional",
+                image: getImg("Restaurante Pasta y Punto", 600, 400), schedule: "Lunes a Domingo: 12:00 PM - 10:00 PM",
+                menu: [ 
+                    { item: "Espagueti Alfredo", desc: "Pasta en salsa blanca cremosa.", price: "$8.50", image: getImg("Espagueti Alfredo") }, 
+                    { item: "Lasaña de Carne", desc: "Capas de pasta gratinadas con queso.", price: "$9.00", image: getImg("Lasaña de Carne") },
+                    { item: "Macarrones con Queso", desc: "Pasta corta bañada en salsa cheddar.", price: "$6.50", image: getImg("Macarrones con Queso") },
+                    { item: "Raviolis Rellenos", desc: "Rellenos de pollo en salsa roja.", price: "$10.00", image: getImg("Raviolis Rellenos") },
+                    { item: "Pan de Ajo Supremo", desc: "4 rebanadas con mantequilla de ajo.", price: "$3.50", image: getImg("Pan de Ajo Supremo") }
+                ]
+            },
+            {
+                id: 18, name: "Sushi Zen", category: "🌮 Internacional",
+                image: getImg("Sushi Zen Local", 600, 400), schedule: "Martes a Sábado: 05:00 PM - 11:00 PM",
+                menu: [ 
+                    { item: "Barco de Sushi", desc: "Selección premium de 24 piezas.", price: "$25.00", image: getImg("Barco de Sushi") }, 
+                    { item: "Ramen Tradicional", desc: "Fideos japoneses en caldo caliente.", price: "$10.00", image: getImg("Ramen Tradicional") },
+                    { item: "Sashimi Mixto", desc: "Finas láminas de pescado fresco.", price: "$12.00", image: getImg("Sashimi Mixto") },
+                    { item: "Dragon Roll", desc: "Rollo de anguila y aguacate.", price: "$14.00", image: getImg("Dragon Roll") },
+                    { item: "Helado Mochi", desc: "Postre japonés relleno de helado.", price: "$4.00", image: getImg("Helado Mochi") }
+                ]
+            },
+
+            // --- ASADOS Y CARNES ---
+            {
+                id: 6, name: "Va la Vaca", category: "🥩 Asados",
+                image: getImg("Parrilladas Va la Vaca", 600, 400), schedule: "Martes a Domingo: 12:00 PM - 11:00 PM",
+                menu: [ 
+                    { item: "Parrillada Personal", desc: "Asado, pollo, chuleta y papas.", price: "$12.50", image: getImg("Parrillada Personal") }, 
+                    { item: "Pechuga Grillé", desc: "Pollo a la parrilla con hierbas.", price: "$9.00", image: getImg("Pechuga Grillé") }, 
+                    { item: "Costillas BBQ", desc: "Bañadas en salsa barbacoa dulce.", price: "$13.00", image: getImg("Costillas BBQ") },
+                    { item: "Bife de Chorizo", desc: "Corte grueso premium a la parrilla.", price: "$15.00", image: getImg("Bife de Chorizo") },
+                    { item: "Choripán", desc: "Chorizo en pan con chimichurri.", price: "$4.00", image: getImg("Choripán Rústico") }
+                ]
+            },
+            {
+                id: 13, name: "Pollos La Leña", category: "🥩 Asados",
+                image: getImg("Pollos a la Leña", 600, 400), schedule: "Todos los días: 11:00 AM - 10:00 PM",
+                menu: [ 
+                    { item: "Pollo Entero", desc: "Con papas fritas familiares y ensalada.", price: "$16.00", image: getImg("Pollo Entero Asado") }, 
+                    { item: "Medio Pollo", desc: "Ideal para compartir, con papas.", price: "$8.50", image: getImg("Medio Pollo Asado") },
+                    { item: "Cuarto de Pollo", desc: "Porción personal de pollo al carbón.", price: "$4.50", image: getImg("Cuarto de Pollo") },
+                    { item: "Salchipapa Sencilla", desc: "Papas fritas crocantes y salchicha.", price: "$3.00", image: getImg("Salchipapa") },
+                    { item: "Gaseosa 1 Litro", desc: "Bebida fría familiar.", price: "$2.00", image: getImg("Botella Gaseosa") }
+                ]
+            },
+            {
+                id: 17, name: "La Cabaña del Asado", category: "🥩 Asados",
+                image: getImg("La Cabaña del Asado", 600, 400), schedule: "Jueves a Domingo: 01:00 PM - 10:00 PM",
+                menu: [ 
+                    { item: "Tomahawk Steak", desc: "Corte premium madurado a la parrilla.", price: "$22.00", image: getImg("Tomahawk Steak") }, 
+                    { item: "Picaña Brasileña", desc: "Jugosa picaña con yuca frita.", price: "$15.00", image: getImg("Picaña Brasileña") },
+                    { item: "Lomo Fino", desc: "Medallón de lomo extra suave.", price: "$18.00", image: getImg("Lomo Fino") },
+                    { item: "Moro de Lentejas", desc: "Acompañamiento tradicional con queso.", price: "$4.50", image: getImg("Moro de Lentejas") },
+                    { item: "Limonada Imperial", desc: "Jugo de limón frozen.", price: "$2.50", image: getImg("Limonada Imperial") }
+                ]
+            },
+
+            // --- COMIDA RÁPIDA ---
+            {
+                id: 7, name: "Pizzería El Carbonero", category: "🍔 Rápida",
+                image: getImg("Pizzería El Carbonero", 600, 400), schedule: "Lunes a Domingo: 04:00 PM - 11:30 PM",
+                menu: [ 
+                    { item: "Pizza Familiar", desc: "Pepperoni, jamón o queso.", price: "$18.00", image: getImg("Pizza Familiar") }, 
+                    { item: "Pizza Vegetariana", desc: "Champiñones, pimientos, aceitunas.", price: "$14.00", image: getImg("Pizza Vegetariana") }, 
+                    { item: "Calzone Relleno", desc: "Pizza cerrada rellena de queso.", price: "$7.00", image: getImg("Calzone Relleno") },
+                    { item: "Pizza Hawaiana", desc: "Dulce combinación de jamón y piña.", price: "$15.00", image: getImg("Pizza Hawaiana") },
+                    { item: "Porción Pan de Ajo", desc: "Crocantes panes al horno.", price: "$3.50", image: getImg("Pan de Ajo") }
+                ]
+            },
+            {
+                id: 8, name: "Burger House", category: "🍔 Rápida",
+                image: getImg("Burger House Local", 600, 400), schedule: "Lunes a Domingo: 05:00 PM - 12:00 AM",
+                menu: [ 
+                    { item: "Hamburguesa Clásica", desc: "Carne, queso, tomate y lechuga.", price: "$4.00", image: getImg("Hamburguesa Clásica") }, 
+                    { item: "Salchipapa Extrema", desc: "Papas con salsa de queso y tocino.", price: "$4.50", image: getImg("Salchipapa Extrema") }, 
+                    { item: "Alitas BBQ (6 uds)", desc: "Alitas bañadas en salsa BBQ.", price: "$6.00", image: getImg("Alitas BBQ") },
+                    { item: "Aros de Cebolla", desc: "Porción de aros fritos crujientes.", price: "$3.50", image: getImg("Aros de Cebolla") },
+                    { item: "Batido de Oreo", desc: "Malteada helada muy dulce.", price: "$2.50", image: getImg("Batido de Oreo") }
+                ]
+            },
+            {
+                id: 19, name: "Burger Smash", category: "🍔 Rápida",
+                image: getImg("Burger Smash Local", 600, 400), schedule: "Todos los días: 06:00 PM - 01:00 AM",
+                menu: [ 
+                    { item: "Smash Doble Queso", desc: "Dos carnes aplastadas con cheddar.", price: "$6.50", image: getImg("Smash Doble Queso") }, 
+                    { item: "Papas Rústicas", desc: "Papas en gajos con sal de ajo.", price: "$3.50", image: getImg("Papas Rústicas") },
+                    { item: "Smash Bacon", desc: "Carne smash con tiras de tocino.", price: "$7.00", image: getImg("Smash Bacon Burger") },
+                    { item: "Chicken Tenders", desc: "Tiras de pollo apanado (4 uds).", price: "$5.00", image: getImg("Chicken Tenders") },
+                    { item: "Refresco", desc: "Vaso de bebida cola.", price: "$1.50", image: getImg("Vaso de Refresco") }
+                ]
+            },
+
+            // --- POSTRES ---
+            {
+                id: 9, name: "La Dulcería del Parque", category: "🍦 Postres",
+                image: getImg("Dulcería del Parque", 600, 400), schedule: "Lunes a Domingo: 09:00 AM - 08:00 PM",
+                menu: [ 
+                    { item: "Copa de Helado", desc: "Dos sabores a elección con crema.", price: "$3.50", image: getImg("Copa de Helado") }, 
+                    { item: "Brownie con Helado", desc: "Bizcocho de chocolate caliente.", price: "$4.80", image: getImg("Brownie con Helado") }, 
+                    { item: "Malteada de Fresa", desc: "Batido espeso con helado y crema.", price: "$3.80", image: getImg("Malteada de Fresa") },
+                    { item: "Cheesecake", desc: "Tarta de queso con mora.", price: "$3.50", image: getImg("Cheesecake de Mora") },
+                    { item: "Café Cappuccino", desc: "Café caliente con espuma.", price: "$2.50", image: getImg("Café Cappuccino") }
+                ]
+            },
+            {
+                id: 14, name: "Waffle Manía", category: "🍦 Postres",
+                image: getImg("Waffle Manía Local", 600, 400), schedule: "Martes a Domingo: 02:00 PM - 09:00 PM",
+                menu: [ 
+                    { item: "Waffle de Frutas", desc: "Con fresas, banano y miel.", price: "$4.50", image: getImg("Waffle de Frutas") }, 
+                    { item: "Mini Pancakes", desc: "Bañados en manjar o chocolate.", price: "$4.00", image: getImg("Mini Pancakes") },
+                    { item: "Waffle de Nutella", desc: "Lleno de crema de avellana.", price: "$5.00", image: getImg("Waffle de Nutella") },
+                    { item: "Crepe Dulce", desc: "Masa fina rellena de frutas.", price: "$4.50", image: getImg("Crepe Dulce") },
+                    { item: "Jugo Natural", desc: "De mora, naranja o maracuyá.", price: "$2.00", image: getImg("Jugo Natural") }
+                ]
+            },
+
+            // --- SALUDABLE ---
+            {
+                id: 15, name: "Vida Sana Bowl", category: "🥗 Saludable",
+                image: getImg("Vida Sana Bowl", 600, 400), schedule: "Lunes a Sábado: 08:00 AM - 08:00 PM",
+                menu: [ 
+                    { item: "Ensalada César", desc: "Lechuga, pollo a la plancha y crotones.", price: "$6.50", image: getImg("Ensalada César") }, 
+                    { item: "Wrap Vegetariano", desc: "Tortilla integral con vegetales.", price: "$5.00", image: getImg("Wrap Vegetariano") }, 
+                    { item: "Smoothie Verde", desc: "Batido détox con manzana y apio.", price: "$3.00", image: getImg("Smoothie Verde") },
+                    { item: "Bowl de Pollo", desc: "Quinoa, pollo, aguacate y maíz.", price: "$7.00", image: getImg("Bowl de Pollo") },
+                    { item: "Té de Manzanilla", desc: "Infusión caliente relajante.", price: "$1.50", image: getImg("Té de Manzanilla") }
+                ]
+            },
+            {
+                id: 20, name: "Matcha & Co", category: "🥗 Saludable",
+                image: getImg("Matcha and Co Local", 600, 400), schedule: "Todos los días: 07:00 AM - 06:00 PM",
+                menu: [ 
+                    { item: "Acai Bowl", desc: "Bowl de acai con granola y coco.", price: "$5.50", image: getImg("Acai Bowl") }, 
+                    { item: "Tostada de Aguacate", desc: "Pan de masa madre, aguacate y huevo.", price: "$4.00", image: getImg("Tostada de Aguacate") },
+                    { item: "Pudín de Chía", desc: "Con leche de almendras y frutas.", price: "$3.50", image: getImg("Pudín de Chía") },
+                    { item: "Matcha Latte", desc: "Bebida caliente de té verde matcha.", price: "$3.00", image: getImg("Matcha Latte") },
+                    { item: "Galleta de Avena", desc: "Snack sin azúcar refinada.", price: "$1.50", image: getImg("Galleta de Avena") }
+                ]
+            }
+        ];
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let chatState = 'IDLE';
+        let reservationData = { restaurant: '', date: '', time: '', people: '', name: '' };
+        let isTyping = false;
+
+        // Referencias DOM
+        const chatContainer = document.getElementById('chat-container');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const chatForm = document.getElementById('chat-form');
+
+        // --- UTILIDADES ---
+        const getDynamicGreeting = () => {
+            const hour = new Date().getHours();
+            if (hour < 12) return "¡Buenos días ☀️!";
+            if (hour < 18) return "¡Buenas tardes 🌤️!";
+            return "¡Buenas noches 🌙!";
+        };
+
+        const scrollToBottom = () => {
+            setTimeout(() => {
+                chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+            }, 50);
+        };
+
+        const formatText = (text) => {
+            let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+            formatted = formatted.replace(/\n/g, '<br/>');
+            return formatted;
+        };
+
+        // --- FUNCIONES PARA INYECTAR UI ---
+        chatInput.addEventListener('input', (e) => {
+            sendBtn.disabled = !e.target.value.trim() || isTyping;
+        });
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (text && !isTyping) {
+                handleUserMessage(text);
+            }
+        });
+
+        window.handleActionMessage = (text) => {
+            if (isTyping) return;
+            handleUserMessage(text);
+        };
+
+        const handleUserMessage = (text) => {
+            appendMessage('user', text);
+            chatInput.value = "";
+            sendBtn.disabled = true;
+            
+            showTyping(true);
+            const thinkingTime = text.toLowerCase().includes('sorpréndeme') ? 1500 : 800;
+
+            setTimeout(() => {
+                showTyping(false);
+                processBotResponse(text);
+            }, thinkingTime);
+        };
+
+        const showTyping = (show) => {
+            isTyping = show;
+            if (show) {
+                chatContainer.appendChild(typingIndicator);
+                typingIndicator.classList.remove('hidden');
+                scrollToBottom();
+            } else {
+                typingIndicator.classList.add('hidden');
+            }
+        };
+
+        // --- CONSTRUCTOR DE MENSAJES DEL BOT ---
+        const appendMessage = (sender, text, config = {}) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex flex-col animate-fade-in-up ${sender === 'user' ? 'items-end' : 'items-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[88%] rounded-3xl p-4 text-[14.5px] leading-relaxed shadow-lg ${
+                sender === 'user' 
+                ? 'bg-orange-600 text-white rounded-br-sm' 
+                : 'bg-gray-800 text-gray-300 border border-gray-700 rounded-bl-sm'
+            }`;
+            
+            if (text) {
+                bubble.innerHTML = `<div>${formatText(text)}</div>`;
+            }
+
+            if (sender === 'bot') {
+                // Filtro de Categorías con flechas de navegación
+                if (config.isCategoryFilter) {
+                    const uid = Date.now() + Math.floor(Math.random() * 1000);
+                    const categories = ["🦐 Mariscos", "🍔 Rápida", "🥩 Asados", "🌮 Internacional", "🍦 Postres", "🥗 Saludable", "🌟 Ver Todos"];
+                    
+                    let catHtml = `
+                    <div class="relative w-full group mt-3 mb-2 animate-fade-in-up">
+                        <button onclick="document.getElementById('cat-scroll-${uid}').scrollBy({left: -150, behavior: 'smooth'})" class="absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-gray-800 text-orange-500 border border-gray-600 rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-all active:scale-90">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <div id="cat-scroll-${uid}" class="flex overflow-x-auto gap-2 py-2 no-scrollbar w-full px-5 scroll-smooth">`;
+                    
+                    categories.forEach(cat => {
+                        catHtml += `<button onclick="handleActionMessage('${cat}')" class="flex-shrink-0 bg-gray-800 border border-gray-600 text-gray-200 px-4 py-2 rounded-full text-sm font-medium hover:bg-orange-500 hover:text-white hover:border-orange-500 transition-all shadow-sm active:scale-95">${cat}</button>`;
+                    });
+                    
+                    catHtml += `</div>
+                        <button onclick="document.getElementById('cat-scroll-${uid}').scrollBy({left: 150, behavior: 'smooth'})" class="absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center bg-gray-800 text-orange-500 border border-gray-600 rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-all active:scale-90">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                    </div>`;
+                    
+                    bubble.innerHTML += catHtml;
+                }
+
+                // Lista de Menú con Imágenes garantizadas
+                if (config.isMenu && config.menuData) {
+                    let menuHtml = `<div class="mt-4 flex flex-col gap-2">`;
+                    config.menuData.forEach(m => {
+                        menuHtml += `
+                        <div class="flex items-center gap-3 bg-gray-900/50 border border-gray-700 p-2.5 rounded-2xl transition-all hover:bg-gray-700">
+                            <img src="${m.image}" alt="" class="w-16 h-16 rounded-xl object-cover shadow-sm bg-gray-800 flex-shrink-0">
+                            <div class="flex-1 overflow-hidden">
+                                <h4 class="text-white font-bold text-[13px] leading-tight truncate">${m.item}</h4>
+                                <p class="text-gray-400 text-[11px] mt-1 line-clamp-2 leading-snug">${m.desc}</p>
+                            </div>
+                            <div class="text-orange-500 font-black text-sm pl-2 whitespace-nowrap flex-shrink-0">${m.price}</div>
+                        </div>`;
+                    });
+                    menuHtml += `</div>`;
+                    bubble.innerHTML += menuHtml;
+                }
+
+                // Sorpresa
+                if (config.isSurprise && config.surpriseData) {
+                    const sd = config.surpriseData;
+                    bubble.innerHTML += `
+                    <div class="mt-4 bg-[#1e293b] border-2 border-orange-500 rounded-2xl p-4 text-center animate-pulse-glow shadow-xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 -mr-4 -mt-4 w-16 h-16 bg-orange-500/20 rounded-full blur-xl"></div>
+                        <div class="absolute bottom-0 left-0 -ml-4 -mb-4 w-16 h-16 bg-yellow-500/20 rounded-full blur-xl"></div>
+                        <span class="text-4xl mb-2 block animate-bounce">🎲</span>
+                        <h3 class="text-orange-400 font-extrabold text-lg uppercase tracking-wide mb-2">¡Sugerencia del Chef!</h3>
+                        
+                        <div class="bg-gray-900 rounded-2xl p-3 border border-gray-700 mb-4 shadow-inner relative z-10 flex flex-col gap-3">
+                            <img src="${sd.dish.image}" alt="" class="w-full h-32 object-cover rounded-xl shadow-sm">
+                            <div class="text-left">
+                                <p class="text-white font-bold text-lg leading-tight mb-1">${sd.dish.item}</p>
+                                <p class="text-gray-400 text-xs mb-2">en <span class="font-semibold text-gray-200">${sd.restaurant.name}</span></p>
+                                <div class="bg-gray-800 p-2.5 rounded-xl border border-gray-700">
+                                    <p class="text-gray-300 text-[12px] italic">"${sd.dish.desc}"</p>
+                                    <div class="mt-2 text-right">
+                                        <span class="bg-orange-500 text-white font-bold px-2 py-1 rounded text-xs">${sd.dish.price}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="handleActionMessage('Reservar en ${sd.restaurant.name}')" class="w-full bg-gradient-to-r from-orange-500 to-yellow-500 text-white font-bold py-2.5 rounded-xl shadow-lg hover:scale-[1.02] transition-transform active:scale-95">¡Quiero Reservar Esto!</button>
+                    </div>`;
+                }
+
+                // Ticket Formal
+                if (config.isTicket && config.ticketData) {
+                    const td = config.ticketData;
+                    bubble.innerHTML += `
+                    <div class="mt-4 bg-[#fdfbf7] text-gray-900 p-5 rounded-lg border-t-[6px] border-orange-500 shadow-[0_8px_30px_rgba(0,0,0,0.5)] relative mx-auto w-full max-w-[280px]">
+                        <div class="text-center border-b-2 border-dashed border-gray-300 pb-3 mb-3">
+                            <p class="text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Comprobante</p>
+                            <h3 class="font-extrabold text-lg uppercase leading-tight">Reserva<br/>Confirmada</h3>
+                        </div>
+                        <div class="font-mono text-sm space-y-2 mb-4">
+                            <div class="flex justify-between border-b border-gray-100 pb-1">
+                                <span class="text-gray-500">Local:</span>
+                                <span class="font-bold text-right truncate w-32">${td.restaurant}</span>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-100 pb-1">
+                                <span class="text-gray-500">Fecha:</span>
+                                <span class="font-bold text-right">${td.date}</span>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-100 pb-1">
+                                <span class="text-gray-500">Hora:</span>
+                                <span class="font-bold text-right text-orange-600">${td.time}</span>
+                            </div>
+                            <div class="flex justify-between border-b border-gray-100 pb-1">
+                                <span class="text-gray-500">Pax:</span>
+                                <span class="font-bold text-right">${td.people}</span>
+                            </div>
+                            <div class="flex justify-between pb-1">
+                                <span class="text-gray-500">A nombre:</span>
+                                <span class="font-bold text-right uppercase truncate w-32">${td.name}</span>
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t-2 border-dashed border-gray-300 text-center">
+                            <div class="h-8 w-full bg-[repeating-linear-gradient(90deg,#111827,#111827_2px,transparent_2px,transparent_5px,#111827_5px,#111827_8px,transparent_8px,transparent_10px)] opacity-80 rounded-sm"></div>
+                            <p class="text-[10px] text-gray-400 mt-1 tracking-widest">#${Math.floor(Math.random() * 90000) + 10000}-ESM</p>
+                        </div>
+                        <div class="absolute -left-3 top-1/2 w-6 h-6 bg-[#0f172a] rounded-full transform -translate-y-1/2"></div>
+                        <div class="absolute -right-3 top-1/2 w-6 h-6 bg-[#0f172a] rounded-full transform -translate-y-1/2"></div>
+                    </div>`;
+                }
+
+                // Selectores Dinámicos (Día, Hora, Personas)
+                const uid = Date.now() + Math.floor(Math.random() * 1000);
+                
+                if (config.isDateSelector) {
+                    const days = [];
+                    const today = new Date();
+                    const options = { weekday: 'short', month: 'short', day: 'numeric' };
+                    for (let i = 0; i < 4; i++) {
+                        const nextDay = new Date(today);
+                        nextDay.setDate(today.getDate() + i);
+                        let label = nextDay.toLocaleDateString('es-ES', options).replace(/\./g, '');
+                        if (i === 0) label = "Hoy (" + label + ")";
+                        else if (i === 1) label = "Mañana (" + label + ")";
+                        else label = label.charAt(0).toUpperCase() + label.slice(1);
+                        days.push(label);
+                    }
+                    
+                    let html = `<div id="date-sel-${uid}" class="mt-4 bg-[#1e293b] rounded-2xl p-4 border border-gray-700 flex flex-col items-center gap-3 w-full shadow-inner relative" data-selected="${days[0]}">
+                        <h4 class="text-gray-300 text-sm font-medium">Selecciona el día:</h4>
+                        <div class="grid grid-cols-2 gap-2 w-full">`;
+                    
+                    days.forEach((d, idx) => {
+                        const activeClass = idx === 0 ? 'bg-orange-500 text-white shadow-[0_0_10px_rgba(249,115,22,0.5)] border-orange-400' : 'bg-gray-800 text-gray-400 border-gray-600';
+                        html += `<button onclick="window.selectDate(this, 'date-sel-${uid}', '${d}')" class="date-btn py-2 px-1 rounded-lg text-xs font-bold transition-all text-center border ${activeClass}">${d}</button>`;
+                    });
+                    
+                    html += `</div><button onclick="window.confirmDate('date-sel-${uid}')" class="w-full py-2.5 mt-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold rounded-xl hover:scale-[1.02] transition-transform active:scale-95 shadow-lg">Confirmar Día</button></div>`;
+                    bubble.innerHTML += html;
+                }
+
+                if (config.isTimeSelector) {
+                    const timeOptions = ["12:00", "13:00", "14:00", "18:00", "19:00", "20:00", "21:00", "22:00"];
+                    let html = `<div id="time-sel-${uid}" class="mt-4 bg-[#1e293b] rounded-2xl p-4 border border-gray-700 flex flex-col items-center gap-3 w-full shadow-inner relative" data-selected="13:00">
+                        <h4 class="text-gray-300 text-sm font-medium">Selecciona la hora:</h4>
+                        <div class="grid grid-cols-4 gap-2 w-full">`;
+                    
+                    timeOptions.forEach(t => {
+                        const activeClass = t === "13:00" ? 'bg-orange-500 text-white shadow-[0_0_10px_rgba(249,115,22,0.5)] border-orange-400' : 'bg-gray-800 text-gray-400 border-gray-600';
+                        html += `<button onclick="window.selectTime(this, 'time-sel-${uid}', '${t}')" class="time-btn py-2 rounded-lg text-sm font-bold transition-all border ${activeClass}">${t}</button>`;
+                    });
+                    
+                    html += `</div><button id="btn-time-${uid}" onclick="window.confirmTime('time-sel-${uid}')" class="w-full py-2.5 mt-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold rounded-xl hover:scale-[1.02] transition-transform active:scale-95 shadow-lg">Confirmar Hora (13:00)</button></div>`;
+                    bubble.innerHTML += html;
+                }
+
+                if (config.isPeopleSelector) {
+                    let html = `<div id="pep-sel-${uid}" class="mt-4 bg-[#1e293b] rounded-2xl p-4 border border-gray-700 flex flex-col items-center gap-4 w-full shadow-inner relative" data-count="2">
+                        <h4 class="text-gray-300 text-sm font-medium">Selecciona la cantidad:</h4>
+                        <div class="flex items-center justify-between w-full max-w-[150px]">
+                            <button onclick="window.updatePeople('pep-sel-${uid}', -1)" class="w-10 h-10 rounded-full bg-gray-800 border border-gray-600 text-orange-500 font-bold text-2xl flex items-center justify-center hover:bg-orange-500 hover:text-white transition-colors active:scale-90 shadow-md">-</button>
+                            <span id="pep-count-${uid}" class="text-2xl font-bold text-white w-10 text-center">2</span>
+                            <button onclick="window.updatePeople('pep-sel-${uid}', 1)" class="w-10 h-10 rounded-full bg-gray-800 border border-gray-600 text-orange-500 font-bold text-2xl flex items-center justify-center hover:bg-orange-500 hover:text-white transition-colors active:scale-90 shadow-md">+</button>
+                        </div>
+                        <button id="btn-pep-${uid}" onclick="window.confirmPeople('pep-sel-${uid}')" class="w-full py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold rounded-xl hover:scale-[1.02] transition-transform active:scale-95 shadow-lg">Confirmar (2 personas)</button>
+                    </div>`;
+                    bubble.innerHTML += html;
+                }
+
+                // Opciones en Botones Rápidos
+                if (config.options && config.options.length > 0) {
+                    let optsHtml = `<div class="mt-4 flex flex-wrap gap-2">`;
+                    config.options.forEach(opt => {
+                        optsHtml += `<button onclick="handleActionMessage('${opt}')" class="px-4 py-2 text-sm bg-gray-700/50 text-orange-400 border border-orange-500/30 rounded-xl hover:bg-orange-500 hover:text-white transition-all duration-300 font-medium active:scale-95 shadow-sm hover:shadow-[0_0_10px_rgba(249,115,22,0.4)]">${opt}</button>`;
+                    });
+                    optsHtml += `</div>`;
+                    bubble.innerHTML += optsHtml;
+                }
+            }
+
+            wrapper.appendChild(bubble);
+
+            // Carrusel de Restaurantes
+            if (sender === 'bot' && config.cards && config.cards.length > 0) {
+                const uid = Date.now() + Math.floor(Math.random() * 1000);
+                let carHtml = `
+                <div class="relative w-full group mt-3 mb-2 animate-fade-in-up">
+                    <button onclick="document.getElementById('car-${uid}').scrollBy({left: -220, behavior: 'smooth'})" class="absolute -left-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-gray-800 text-orange-500 border-2 border-gray-700 rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-all duration-300 hover:scale-110">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <div id="car-${uid}" class="flex overflow-x-auto gap-4 py-2 no-scrollbar w-full px-2 scroll-smooth">`;
+                
+                config.cards.forEach(card => {
+                    carHtml += `
+                    <div class="min-w-[200px] bg-gray-800 rounded-2xl shadow-lg overflow-hidden flex-shrink-0 border border-gray-700 flex flex-col transform transition-transform duration-300 hover:scale-[1.02]">
+                        <div class="relative">
+                            <img src="${card.image}" alt="" class="w-full h-32 object-cover opacity-90" />
+                            <div class="absolute top-2 left-2 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded-full backdrop-blur-sm">${card.category}</div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent"></div>
+                        </div>
+                        <div class="p-4 flex flex-col flex-1 justify-between relative -mt-6">
+                            <h3 class="font-bold text-white text-[16px] truncate mb-1 drop-shadow-md">${card.title}</h3>
+                            <div class="flex items-center text-orange-400 mb-3 text-xs drop-shadow-sm">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="mr-1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                <span class="font-medium tracking-wide uppercase text-[10px]">Destacado</span>
+                            </div>
+                            <button onclick="handleActionMessage('Ver Menú de ${card.title}')" class="w-full bg-gray-700 text-gray-200 text-sm font-medium py-2.5 rounded-xl hover:bg-orange-500 hover:text-white transition-all duration-300 shadow-sm">Ver Menú</button>
+                        </div>
+                    </div>`;
+                });
+                
+                carHtml += `</div>
+                    <button onclick="document.getElementById('car-${uid}').scrollBy({left: 220, behavior: 'smooth'})" class="absolute -right-4 top-1/2 -translate-y-1/2 z-10 w-9 h-9 flex items-center justify-center bg-gray-800 text-orange-500 border-2 border-gray-700 rounded-full shadow-lg hover:bg-orange-500 hover:text-white transition-all duration-300 hover:scale-110">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>`;
+                
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = carHtml;
+                wrapper.appendChild(tempDiv.firstElementChild);
+            }
+
+            chatContainer.insertBefore(wrapper, typingIndicator);
+            scrollToBottom();
+        };
+
+        // --- LÓGICA DE LOS WIDGETS INTERACTIVOS ---
+        window.selectDate = (btn, containerId, date) => {
+            const container = document.getElementById(containerId);
+            container.dataset.selected = date;
+            container.querySelectorAll('.date-btn').forEach(b => {
+                b.classList.remove('bg-orange-500', 'text-white', 'shadow-[0_0_10px_rgba(249,115,22,0.5)]', 'border-orange-400');
+                b.classList.add('bg-gray-800', 'text-gray-400', 'border-gray-600');
+            });
+            btn.classList.remove('bg-gray-800', 'text-gray-400', 'border-gray-600');
+            btn.classList.add('bg-orange-500', 'text-white', 'shadow-[0_0_10px_rgba(249,115,22,0.5)]', 'border-orange-400');
+        };
+        window.confirmDate = (containerId) => {
+            const container = document.getElementById(containerId);
+            const val = container.dataset.selected;
+            container.classList.add('opacity-50', 'pointer-events-none');
+            handleActionMessage(val);
+        };
+
+        window.selectTime = (btn, containerId, time) => {
+            const container = document.getElementById(containerId);
+            container.dataset.selected = time;
+            container.querySelectorAll('.time-btn').forEach(b => {
+                b.classList.remove('bg-orange-500', 'text-white', 'shadow-[0_0_10px_rgba(249,115,22,0.5)]', 'border-orange-400');
+                b.classList.add('bg-gray-800', 'text-gray-400', 'border-gray-600');
+            });
+            btn.classList.remove('bg-gray-800', 'text-gray-400', 'border-gray-600');
+            btn.classList.add('bg-orange-500', 'text-white', 'shadow-[0_0_10px_rgba(249,115,22,0.5)]', 'border-orange-400');
+            document.getElementById(`btn-time-${containerId.replace('time-sel-', '')}`).innerText = `Confirmar Hora (${time})`;
+        };
+        window.confirmTime = (containerId) => {
+            const container = document.getElementById(containerId);
+            const val = container.dataset.selected;
+            container.classList.add('opacity-50', 'pointer-events-none');
+            handleActionMessage(val);
+        };
+
+        window.updatePeople = (containerId, change) => {
+            const container = document.getElementById(containerId);
+            let count = parseInt(container.dataset.count);
+            count = Math.max(1, Math.min(20, count + change));
+            container.dataset.count = count;
+            
+            const uid = containerId.replace('pep-sel-', '');
+            document.getElementById(`pep-count-${uid}`).innerText = count;
+            document.getElementById(`btn-pep-${uid}`).innerText = `Confirmar (${count} ${count === 1 ? 'persona' : 'personas'})`;
+        };
+        window.confirmPeople = (containerId) => {
+            const container = document.getElementById(containerId);
+            const count = container.dataset.count;
+            container.classList.add('opacity-50', 'pointer-events-none');
+            handleActionMessage(`${count} ${count === '1' ? 'persona' : 'personas'}`);
+        };
+
+
+        // --- LÓGICA DEL CHATBOT ---
+        const processBotResponse = (text) => {
+            const currentState = chatState;
+            const lowerText = text.toLowerCase();
+
+            const globalCommands = ['volver', 'cancelar', 'inicio', 'hola'];
+            if (globalCommands.some(cmd => lowerText.includes(cmd)) && !lowerText.includes('sorpréndeme')) {
+                chatState = 'IDLE';
+                reservationData = { restaurant: '', date: '', time: '', people: '', name: '' };
+                appendMessage('bot', "¡De vuelta al inicio! ¿Qué te apetece hacer?", {
+                    options: ["Explorar Restaurantes", "Hacer una Reserva", "¡Sorpréndeme! 🎲"]
+                });
+                return;
+            }
+
+            if (currentState === 'IDLE') {
+                if (lowerText.includes('sorpréndeme') || lowerText.includes('sorprendeme')) {
+                    const randomRest = restaurants[Math.floor(Math.random() * restaurants.length)];
+                    const randomDish = randomRest.menu[Math.floor(Math.random() * randomRest.menu.length)];
+                    
+                    appendMessage('bot', "¡Mmm! 🧐 Déjame pensar... ¡Tengo la opción perfecta para ti!", {
+                        isSurprise: true, 
+                        surpriseData: { dish: randomDish, restaurant: randomRest }
+                    });
+                }
+                else if (lowerText.includes('explorar') || lowerText.includes('restaurante') || lowerText.includes('ver restaurantes')) {
+                    appendMessage('bot', "¡Excelente! Tenemos opciones deliciosas. Desliza para filtrar por **tipo de comida**:", {
+                        isCategoryFilter: true
+                    });
+                } 
+                else if (['mariscos', 'rápida', 'asados', 'internacional', 'postres', 'saludable', 'ver todos'].some(cat => lowerText.includes(cat))) {
+                    let filteredRests = restaurants;
+                    if (!lowerText.includes('ver todos')) {
+                        const filterKey = lowerText.replace(/[\u2700-\u27BF]|[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF]/g, '').trim();
+                        filteredRests = restaurants.filter(r => r.category.toLowerCase().includes(filterKey));
+                    }
+                    
+                    const restaurantCards = filteredRests.map(r => ({
+                        title: r.name, image: r.image, category: r.category
+                    }));
+                    
+                    appendMessage('bot', `Aquí tienes las mejores opciones de **${text}**. ¡Desliza para descubrirlas! 🤤`, {
+                        cards: restaurantCards
+                    });
+                }
+                else if ((lowerText.includes('hacer una reserva') || lowerText.includes('reservar')) && !lowerText.startsWith('reservar en')) {
+                    chatState = 'AWAITING_RESERVE_REST';
+                    appendMessage('bot', "¡Genial! 🍽️ Escribe el nombre del restaurante en el que te gustaría hacer tu reserva, o presiona 'Cancelar':");
+                } 
+                else if (lowerText.startsWith('ver menú de')) {
+                    const restName = text.replace(/Ver Menú de /i, '').trim();
+                    const r = restaurants.find(r => r.name.toLowerCase() === restName.toLowerCase());
+                    if (r) {
+                        appendMessage('bot', `Aquí tienes el menú de **${r.name}**\n🕒 <span class="text-xs text-gray-400">${r.schedule}</span>\n\n¿Te provocó algo?`, {
+                            isMenu: true,
+                            menuData: r.menu,
+                            options: [`Reservar en ${r.name}`, "Explorar Restaurantes"]
+                        });
+                    } else {
+                        appendMessage('bot', "No encontré ese restaurante.", { options: ["Explorar Restaurantes", "Volver al Inicio"] });
+                    }
+                } 
+                else if (lowerText.startsWith('reservar en')) {
+                    const restName = text.replace(/Reservar en /i, '').trim();
+                    const r = restaurants.find(r => r.name.toLowerCase() === restName.toLowerCase());
+                    if (r) {
+                        reservationData.restaurant = r.name;
+                        chatState = 'AWAITING_RESERVE_DATE';
+                        appendMessage('bot', `¡Perfecto! Vamos a reservar en **${r.name}**.\n\n📅 ¿Qué **día** te gustaría ir?`, {
+                            isDateSelector: true
+                        });
+                    } else {
+                        appendMessage('bot', "Mmm, no reconozco ese lugar. Intenta de nuevo.", { options: ["Explorar Restaurantes"] });
+                    }
+                } 
+                else {
+                    appendMessage('bot', "Lo siento, no entendí eso. Intenta usar mis botones rápidos.", {
+                        options: ["Explorar Restaurantes", "¡Sorpréndeme! 🎲"]
+                    });
+                }
+            } 
+            
+            // FLUJO DE RESERVA
+            else if (currentState === 'AWAITING_RESERVE_REST') {
+                const r = restaurants.find(r => r.name.toLowerCase() === lowerText);
+                if (r) {
+                    reservationData.restaurant = r.name;
+                    chatState = 'AWAITING_RESERVE_DATE';
+                    appendMessage('bot', `¡Anotado! Has elegido **${r.name}**.\n\n📅 ¿Qué **día** te gustaría ir?`, {
+                        isDateSelector: true
+                    });
+                } else {
+                    appendMessage('bot', "Por favor, escribe un restaurante válido o presiona 'Explorar Restaurantes' para ver la lista.", { options: ["Explorar Restaurantes", "Cancelar"] });
+                }
+            } 
+            
+            else if (currentState === 'AWAITING_RESERVE_DATE') {
+                reservationData.date = text;
+                chatState = 'AWAITING_RESERVE_TIME';
+                appendMessage('bot', `Anotado para el **${text}**. ⏰ ¿A qué **hora** te esperamos?`, {
+                    isTimeSelector: true
+                });
+            } 
+
+            else if (currentState === 'AWAITING_RESERVE_TIME') {
+                reservationData.time = text;
+                chatState = 'AWAITING_RESERVE_PEOPLE';
+                appendMessage('bot', `¡Perfecto, a las ${text}! 👥 ¿Para **cuántas personas** será la reserva?`, {
+                    isPeopleSelector: true
+                });
+            } 
+            
+            else if (currentState === 'AWAITING_RESERVE_PEOPLE') {
+                reservationData.people = text;
+                chatState = 'AWAITING_RESERVE_NAME';
+                appendMessage('bot', "Ya casi terminamos. 👤 ¿A **nombre de quién** hago la reserva?");
+            } 
+            
+            else if (currentState === 'AWAITING_RESERVE_NAME') {
+                reservationData.name = text;
+                chatState = 'IDLE';
+                
+                const ticketInfo = { ...reservationData };
+                appendMessage('bot', "¡Todo listo! Aquí tienes el comprobante formal de tu reserva:", {
+                    options: ["Volver al Inicio"], 
+                    isTicket: true, 
+                    ticketData: ticketInfo
+                });
+            }
+        };
+
+        // --- INICIALIZACIÓN ---
+        window.onload = () => {
+            appendMessage('bot', `${getDynamicGreeting()} Soy **DeliBot**, tu asistente gastronómico en **Esmeraldas 🌴**.\n\nContamos con 20 deliciosos restaurantes seguros y aprobados. ¿Qué te gustaría hacer?`, {
+                options: ["Explorar Restaurantes", "Hacer una Reserva", "¡Sorpréndeme! 🎲"]
+            });
+        };
+    </script>
+</body>
+</html>
